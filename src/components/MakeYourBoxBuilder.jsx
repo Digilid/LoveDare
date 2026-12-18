@@ -141,36 +141,85 @@ export default function MakeYourBoxBuilder({ isStandalone = false }) {
   const [isBoxPulsing, setIsBoxPulsing] = useState(false);
   const [isMobileDrawerOpen, setIsMobileDrawerOpen] = useState(false);
   const [flyingClones, setFlyingClones] = useState([]);
-  const [isSectionInView, setIsSectionInView] = useState(isStandalone);
+  const [isMobileViewport, setIsMobileViewport] = useState(() =>
+    typeof window !== 'undefined' ? window.matchMedia('(max-width: 1023px)').matches : false
+  );
+  const [isProductGridInView, setIsProductGridInView] = useState(isStandalone);
 
   const sectionRef = useRef(null);
+  const productGridRef = useRef(null);
   const productImgRefs = useRef({});
   const desktopBoxTargetRef = useRef(null);
   const mobileBoxTargetRef = useRef(null);
 
-  // Track visibility on HomePage so the mobile sticky bar appears smoothly when scrolling to this section
+  // Track mobile/tablet viewport (< 1024px matching lg:hidden)
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+
+    const mediaQuery = window.matchMedia('(max-width: 1023px)');
+    const updateViewport = (e) => {
+      setIsMobileViewport(e.matches);
+    };
+
+    setIsMobileViewport(mediaQuery.matches);
+    if (typeof mediaQuery.addEventListener === 'function') {
+      mediaQuery.addEventListener('change', updateViewport);
+      return () => mediaQuery.removeEventListener('change', updateViewport);
+    }
+    mediaQuery.addListener(updateViewport);
+    return () => mediaQuery.removeListener(updateViewport);
+  }, []);
+
+  // On main page mobile view, show the floating bottom bar ONLY while scrolling within the product cards grid
   useEffect(() => {
     if (isStandalone) {
-      setIsSectionInView(true);
+      setIsProductGridInView(true);
       return;
     }
 
-    const el = sectionRef.current;
-    if (!el || typeof IntersectionObserver === 'undefined') {
-      setIsSectionInView(true);
+    if (!isMobileViewport) {
+      setIsProductGridInView(false);
       return;
     }
 
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        setIsSectionInView(entry.isIntersecting);
-      },
-      { threshold: 0.05 }
-    );
+    const gridEl = productGridRef.current;
+    if (!gridEl) return;
 
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [isStandalone]);
+    const checkGridVisibility = () => {
+      const rect = gridEl.getBoundingClientRect();
+      const vh = window.innerHeight || document.documentElement.clientHeight;
+      // Show only when product cards occupy the active viewport zone:
+      // hidden above cards (Hero / Make Your Own Box heading) and below cards (Our Curated Collections)
+      const inActiveZone = rect.top <= vh * 0.78 && rect.bottom >= vh * 0.52;
+      setIsProductGridInView(inActiveZone);
+    };
+
+    checkGridVisibility();
+
+    let observer;
+    if (typeof IntersectionObserver !== 'undefined') {
+      observer = new IntersectionObserver(
+        () => {
+          checkGridVisibility();
+        },
+        {
+          root: null,
+          rootMargin: '-52% 0px -22% 0px',
+          threshold: [0, 0.05, 0.1]
+        }
+      );
+      observer.observe(gridEl);
+    }
+
+    window.addEventListener('scroll', checkGridVisibility, { passive: true });
+    window.addEventListener('resize', checkGridVisibility, { passive: true });
+
+    return () => {
+      if (observer) observer.disconnect();
+      window.removeEventListener('scroll', checkGridVisibility);
+      window.removeEventListener('resize', checkGridVisibility);
+    };
+  }, [isStandalone, isMobileViewport, activeCategory]);
 
   const filteredProducts =
     activeCategory === 'All'
@@ -188,7 +237,7 @@ export default function MakeYourBoxBuilder({ isStandalone = false }) {
   const totalItemsCount = selectedItems.reduce((sum, item) => sum + item.quantity, 0);
   const totalPrice = selectedItems.reduce((sum, item) => sum + item.subtotal, 0);
   const isReadyToOrder = totalItemsCount >= 1;
-  const showMobileBar = isStandalone || totalItemsCount > 0 || isSectionInView;
+  const showMobileBar = isMobileViewport && (isStandalone || isProductGridInView);
 
   /* --------------------------------------------------------------------------
      FLY-TO-BOX ANIMATION & QUANTITY HANDLERS
@@ -587,7 +636,10 @@ export default function MakeYourBoxBuilder({ isStandalone = false }) {
               </div>
 
               {/* Responsive Product Cards Grid (3 columns on desktop, 2 on tablet/mobile) */}
-              <div className="grid grid-cols-2 md:grid-cols-3 gap-3.5 sm:gap-5">
+              <div
+                ref={productGridRef}
+                className="grid grid-cols-2 md:grid-cols-3 gap-3.5 sm:gap-5"
+              >
                 {filteredProducts.map((product) => {
                   const qty = boxQuantities[product.id] || 0;
                   const isSelected = qty > 0;
@@ -719,6 +771,7 @@ export default function MakeYourBoxBuilder({ isStandalone = false }) {
           MOBILE STICKY BOTTOM BAR + EXPANDABLE BOTTOM SHEET / DRAWER
          ===================================================================== */}
       <div
+        aria-hidden={!showMobileBar}
         className={`lg:hidden fixed bottom-0 inset-x-0 z-40 p-3 pointer-events-none transition-all duration-300 ${
           showMobileBar ? 'translate-y-0 opacity-100' : 'translate-y-full opacity-0'
         }`}
