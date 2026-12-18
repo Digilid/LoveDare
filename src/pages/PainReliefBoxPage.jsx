@@ -1204,14 +1204,14 @@ export default function PainReliefBoxPage() {
                     onClick={() => handleOrderWhatsApp(false)}
                     className="w-full py-3 px-4 rounded-full text-xs sm:text-sm font-semibold text-[#F7F4EF] bg-[#4B362A] hover:bg-[#7A5E4A] transition-all cursor-pointer border-0 flex items-center justify-center gap-2 shadow-md"
                   >
-                    <span>Order Pain Relief Box</span>
+                    <span>Order Box</span>
                     <ArrowRight className="w-4 h-4" />
                   </button>
                   <a
                     href="#addMoreProductsSection"
                     className="w-full py-2.5 px-4 rounded-full text-xs font-semibold text-[#4B362A] bg-[#E6DCC6]/75 hover:bg-[#E6DCC6] transition-all text-center no-underline border border-[#B89F8A]/45"
                   >
-                    + Add Extra Comfort Items Below
+                    + Add Extra Items
                   </a>
                 </div>
               </div>
