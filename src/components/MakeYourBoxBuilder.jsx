@@ -822,13 +822,13 @@ export default function MakeYourBoxBuilder({ isStandalone = false }) {
             </div>
           </div>
 
-          {/* Right: "View Box / Buy Now" Trigger */}
+          {/* Right: "View Box" Trigger */}
           <button
             type="button"
             onClick={() => setIsMobileDrawerOpen(true)}
             className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full text-xs font-semibold bg-[#F7F4EF] text-[#4B362A] border-0 cursor-pointer shadow-md shrink-0"
           >
-            <span>View Box / Buy Now</span>
+            <span>View Box</span>
             <ChevronUp className="w-4 h-4" />
           </button>
         </div>
