@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 import HeroSection from '../components/HeroSection';
+import MakeYourBoxBuilder from '../components/MakeYourBoxBuilder';
 import CuratedCollections from '../components/CuratedCollections';
 import ReviewsSection from '../components/ReviewsSection';
 import AboutSection from '../components/AboutSection';
@@ -28,6 +29,7 @@ export default function HomePage() {
     <>
       <Navbar isDetailPage={false} />
       <HeroSection />
+      <MakeYourBoxBuilder isStandalone={false} />
       <CuratedCollections />
       <ReviewsSection />
       <AboutSection />
