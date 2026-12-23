@@ -11,7 +11,6 @@ import {
   ArrowRight,
   ChevronDown,
   Star,
-  Package,
   Flame,
   Coffee,
   X
@@ -698,93 +697,6 @@ export default function HappyPeriodBoxPage() {
           MAKE YOUR OWN BOX INTERACTIVE BUILDER
          ===================================================================== */}
       <MakeYourBoxBuilder isStandalone={false} />
-
-      {/* =====================================================================
-          2. COMPACT "MAKE YOUR BOX" GLASSMORPHIC PROMOTIONAL CTA STRIP
-         ===================================================================== */}
-      <section className="relative w-full py-4 sm:py-5 px-4 sm:px-6 overflow-hidden bg-[#2B211B]">
-        {/* Faint Ambient Gift Texture & Warm Glow Behind the Glass Bar */}
-        <div
-          className="absolute inset-0 pointer-events-none opacity-40"
-          style={{
-            backgroundImage: 'url("assets/images/hero-open-box.jpg")',
-            backgroundSize: 'cover',
-            backgroundPosition: 'center 78%',
-            filter: 'blur(22px) saturate(1.08)'
-          }}
-        />
-        <div
-          className="absolute inset-0 pointer-events-none"
-          style={{
-            background:
-              'linear-gradient(90deg, rgba(43, 33, 27, 0.86) 0%, rgba(75, 54, 42, 0.72) 50%, rgba(43, 33, 27, 0.86) 100%)'
-          }}
-        />
-
-        {/* Centered Max-Container Glassmorphic Horizontal Bar */}
-        <div
-          className="relative z-10 max-w-6xl mx-auto px-5 py-3.5 sm:px-7 sm:py-0 sm:h-[86px] flex flex-col sm:flex-row items-center justify-between gap-3 sm:gap-6 text-center sm:text-left"
-          style={{
-            borderRadius: '20px',
-            backdropFilter: 'blur(16px)',
-            WebkitBackdropFilter: 'blur(16px)',
-            background:
-              'linear-gradient(135deg, rgba(247, 244, 239, 0.18) 0%, rgba(230, 220, 198, 0.1) 100%)',
-            border: '1px solid rgba(247, 244, 239, 0.38)',
-            boxShadow:
-              '0 14px 34px -10px rgba(20, 14, 10, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.24)'
-          }}
-        >
-          {/* Left Side: Warm Icon Badge + Concise Inviting Copy */}
-          <div className="flex flex-col sm:flex-row items-center gap-2.5 sm:gap-4">
-            <div
-              className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl flex items-center justify-center shrink-0 text-[#F7F4EF]"
-              style={{
-                background: 'rgba(122, 94, 74, 0.45)',
-                border: '1px solid rgba(247, 244, 239, 0.36)',
-                boxShadow: '0 4px 14px rgba(75, 54, 42, 0.3)'
-              }}
-            >
-              <Package className="w-5 h-5 text-[#F7F4EF]" />
-            </div>
-
-            <div className="flex flex-col sm:flex-row sm:items-baseline sm:gap-3">
-              <h2
-                className="font-serif text-lg sm:text-2xl font-semibold tracking-wide mb-0.5 sm:mb-0"
-                style={{
-                  color: '#F7F4EF',
-                  textShadow: '0 2px 10px rgba(28, 20, 15, 0.6)'
-                }}
-              >
-                Want something personal?
-              </h2>
-              <span className="hidden sm:inline-block text-[#E6DCC6]/50">•</span>
-              <p
-                className="text-xs sm:text-sm font-normal mb-0"
-                style={{
-                  color: '#E6DCC6'
-                }}
-              >
-                Handpick your own comfort essentials
-              </p>
-            </div>
-          </div>
-
-          {/* Right Side: Tactile "Make Your Box →" Mocha Accent Button */}
-          <Link
-            to="/make-your-box"
-            className="group inline-flex items-center justify-center gap-2 px-5 sm:px-6 py-2.5 sm:py-3 rounded-full text-xs sm:text-sm font-semibold text-[#F7F4EF] bg-[#7A5E4A] hover:bg-[#644C3B] transition-all duration-300 hover:-translate-y-0.5 cursor-pointer shrink-0 border-0 no-underline"
-            style={{
-              color: '#F7F4EF',
-              boxShadow:
-                '0 8px 22px -4px rgba(75, 54, 42, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.25)'
-            }}
-          >
-            <span>Make Your Box</span>
-            <ArrowRight className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-1" />
-          </Link>
-        </div>
-      </section>
 
       {/* =====================================================================
           3. "CONTENTS" BREAKDOWN SECTION (Alternating Circular Badge + Product → How to Use)
