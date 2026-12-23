@@ -15,6 +15,8 @@ import {
   Play,
   Pause,
   Plus,
+  Minus,
+  Trash2,
   X,
   ZoomIn
 } from 'lucide-react';
@@ -340,11 +342,10 @@ export default function PainReliefBoxPage() {
   const diaryDirectionRef = useRef(1);
   const diaryDragStartRef = useRef({ isDown: false, startX: 0, scrollLeft: 0 });
 
-  // 4. "Add More Products" 3D/Smooth Slider + Selected Add-Ons State
-  const [activeAddonSlideIdx, setActiveAddonSlideIdx] = useState(0);
-  const [selectedAddons, setSelectedAddons] = useState(['addon-extra-patches']);
-  const addonDragStartXRef = useRef(null);
-  const addonDragDeltaRef = useRef(0);
+  // 4. "Add More Products" Compact Add-On Quantities State
+  const [addonQuantities, setAddonQuantities] = useState({
+    'addon-extra-patches': 1
+  });
 
   // 5. Customer Feedback 3D/Smooth Slider State
   const [activeFeedbackIdx, setActiveFeedbackIdx] = useState(0);
@@ -567,89 +568,45 @@ export default function PainReliefBoxPage() {
   /* --------------------------------------------------------------------------
      SECTION 5: "ADD MORE PRODUCTS" + CUSTOMER FEEDBACK SLIDER HELPERS
      -------------------------------------------------------------------------- */
-  const toggleAddonSelection = (addonId) => {
-    setSelectedAddons((prev) =>
-      prev.includes(addonId) ? prev.filter((id) => id !== addonId) : [...prev, addonId]
-    );
-  };
-
-  const prevAddonSlide = () => {
-    setActiveAddonSlideIdx(
-      (prev) => (prev - 1 + EXTRA_ADDON_PRODUCTS.length) % EXTRA_ADDON_PRODUCTS.length
-    );
-  };
-
-  const nextAddonSlide = () => {
-    setActiveAddonSlideIdx((prev) => (prev + 1) % EXTRA_ADDON_PRODUCTS.length);
-  };
-
-  const getLightCoverflowStyle = (index, activeIndex, totalCount) => {
-    let offset = index - activeIndex;
-    if (offset > Math.floor(totalCount / 2)) offset -= totalCount;
-    if (offset < -Math.floor(totalCount / 2)) offset += totalCount;
-
-    const isMobile = viewportWidth < 640;
-    const isTablet = viewportWidth >= 640 && viewportWidth < 1024;
-    const baseSpread = isMobile ? 132 : isTablet ? 205 : 255;
-
-    let translateX = 0;
-    let translateZ = 0;
-    let scale = 1;
-    let rotateY = 0;
-    let zIndex = 30;
-    let opacity = 1;
-
-    if (offset === 0) {
-      translateX = 0;
-      translateZ = 60;
-      scale = 1;
-      rotateY = 0;
-      zIndex = 30;
-      opacity = 1;
-    } else if (Math.abs(offset) === 1) {
-      const sign = Math.sign(offset);
-      translateX = sign * baseSpread;
-      translateZ = -45;
-      scale = 0.86;
-      rotateY = sign * -18;
-      zIndex = 20;
-      opacity = 0.88;
-    } else {
-      const sign = Math.sign(offset);
-      translateX = sign * (baseSpread * 1.72);
-      translateZ = -120;
-      scale = 0.75;
-      rotateY = sign * -24;
-      zIndex = 10;
-      opacity = isMobile ? 0.3 : 0.62;
-    }
-
-    return {
-      offset,
-      style: {
-        transform: `translate3d(${translateX}px, 0px, ${translateZ}px) scale(${scale}) rotateY(${rotateY}deg)`,
-        zIndex,
-        opacity,
-        borderRadius: '22px',
-        transition:
-          'transform 550ms cubic-bezier(0.22, 1, 0.36, 1), opacity 550ms ease, box-shadow 550ms ease, border-color 350ms ease',
-        willChange: 'transform, opacity'
+  const updateAddonQuantity = (addonId, delta) => {
+    setAddonQuantities((prev) => {
+      const nextQty = (prev[addonId] || 0) + delta;
+      if (nextQty <= 0) {
+        const updated = { ...prev };
+        delete updated[addonId];
+        return updated;
       }
-    };
+      return { ...prev, [addonId]: nextQty };
+    });
+  };
+
+  const removeAddon = (addonId) => {
+    setAddonQuantities((prev) => {
+      const updated = { ...prev };
+      delete updated[addonId];
+      return updated;
+    });
   };
 
   const currentCenterProduct = PAIN_BOX_SLIDER_PRODUCTS[activeProductIdx];
 
-  const selectedAddonObjects = EXTRA_ADDON_PRODUCTS.filter((item) =>
-    selectedAddons.includes(item.id)
-  );
-  const addonsTotal = selectedAddonObjects.reduce((sum, item) => sum + item.priceValue, 0);
+  const selectedAddonObjects = EXTRA_ADDON_PRODUCTS.filter(
+    (item) => (addonQuantities[item.id] || 0) > 0
+  ).map((item) => ({
+    ...item,
+    quantity: addonQuantities[item.id],
+    subtotal: item.priceValue * addonQuantities[item.id]
+  }));
+  const totalAddonCount = selectedAddonObjects.reduce((sum, item) => sum + item.quantity, 0);
+  const addonsTotal = selectedAddonObjects.reduce((sum, item) => sum + item.subtotal, 0);
   const totalBoxPrice = 1299 + addonsTotal;
 
   const handleOrderWhatsApp = (includeAddons = true) => {
     const addonNames =
       includeAddons && selectedAddonObjects.length > 0
-        ? `\nSelected Extra Add-Ons: ${selectedAddonObjects.map((a) => `${a.title} (${a.price})`).join(', ')}`
+        ? `\nSelected Extra Add-Ons: ${selectedAddonObjects
+            .map((a) => `${a.quantity}x ${a.title} (₹${a.subtotal})`)
+            .join(', ')}`
         : '';
     const msg = `Hi Lovdare! I would like to order the *Pain Relief Box* (Base: ₹1,299).${addonNames}\nEstimated Total: ₹${includeAddons ? totalBoxPrice.toLocaleString('en-IN') : '1,299'}`;
     const url = `https://wa.me/${LOVDARE_CONFIG.WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`;
@@ -1314,257 +1271,149 @@ export default function PainReliefBoxPage() {
          ===================================================================== */}
       <section
         id="addMoreProductsSection"
-        className="py-14 sm:py-18 px-4 sm:px-6 bg-[#F7F4EF] border-b border-[#B89F8A]/35 overflow-hidden select-none"
+        className="py-12 sm:py-14 px-4 sm:px-6 bg-[#F7F4EF] border-b border-[#B89F8A]/35 select-none"
       >
-        <div className="max-w-6xl mx-auto">
-          <div className="text-center max-w-2xl mx-auto mb-6 sm:mb-8">
-            <span className="inline-block px-3.5 py-1 rounded-full text-[11px] font-semibold uppercase tracking-widest bg-[#7A5E4A]/12 text-[#7A5E4A] border border-[#7A5E4A]/25 mb-2">
+        <div className="max-w-4xl mx-auto">
+          <div className="text-center max-w-xl mx-auto mb-6">
+            <span className="inline-block px-3 py-1 rounded-full text-[11px] font-semibold uppercase tracking-widest bg-[#7A5E4A]/12 text-[#7A5E4A] border border-[#7A5E4A]/25 mb-2">
               CUSTOMIZE &amp; EXPAND
             </span>
-            <h2 className="font-serif text-3xl sm:text-4xl font-semibold text-[#4B362A] mb-2">
+            <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-[#4B362A] mb-1.5">
               Add More Comfort Products
             </h2>
             <p className="text-xs sm:text-sm text-[#57524E] mb-0">
-              Swipe through extra comfort essentials and tap the checkmark (✓) to bundle them into your custom Pain Relief Box.
+              Quickly bundle extra comfort essentials into your Pain Relief Box.
             </p>
           </div>
 
-          {/* 3D Perspective Coverflow Slider for Add-On Products */}
-          <div className="relative w-full flex flex-col items-center">
-            <div
-              className="relative w-full h-[355px] sm:h-[380px] flex items-center justify-center cursor-grab active:cursor-grabbing"
-              style={{ perspective: '1000px' }}
-              onMouseDown={(e) => {
-                addonDragStartXRef.current = e.clientX;
-                addonDragDeltaRef.current = 0;
-              }}
-              onMouseMove={(e) => {
-                if (addonDragStartXRef.current === null) return;
-                addonDragDeltaRef.current = e.clientX - addonDragStartXRef.current;
-              }}
-              onMouseUp={() => {
-                if (addonDragStartXRef.current === null) return;
-                const d = addonDragDeltaRef.current;
-                addonDragStartXRef.current = null;
-                addonDragDeltaRef.current = 0;
-                if (d < -35) nextAddonSlide();
-                else if (d > 35) prevAddonSlide();
-              }}
-              onMouseLeave={() => {
-                addonDragStartXRef.current = null;
-              }}
-              onTouchStart={(e) => {
-                addonDragStartXRef.current = e.touches[0].clientX;
-                addonDragDeltaRef.current = 0;
-              }}
-              onTouchMove={(e) => {
-                if (addonDragStartXRef.current === null) return;
-                addonDragDeltaRef.current =
-                  e.touches[0].clientX - addonDragStartXRef.current;
-              }}
-              onTouchEnd={() => {
-                if (addonDragStartXRef.current === null) return;
-                const d = addonDragDeltaRef.current;
-                addonDragStartXRef.current = null;
-                addonDragDeltaRef.current = 0;
-                if (d < -35) nextAddonSlide();
-                else if (d > 35) prevAddonSlide();
-              }}
-            >
-              <div
-                className="relative w-full h-full flex items-center justify-center"
-                style={{ transformStyle: 'preserve-3d' }}
-              >
-                {EXTRA_ADDON_PRODUCTS.map((addon, idx) => {
-                  const { offset, style } = getLightCoverflowStyle(
-                    idx,
-                    activeAddonSlideIdx,
-                    EXTRA_ADDON_PRODUCTS.length
-                  );
-                  const isActive = offset === 0;
-                  const isSelected = selectedAddons.includes(addon.id);
+          {/* Compact Horizontal Pill Cards Grid */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {EXTRA_ADDON_PRODUCTS.map((addon) => {
+              const qty = addonQuantities[addon.id] || 0;
+              const isSelected = qty > 0;
 
-                  return (
-                    <div
-                      key={addon.id}
-                      onClick={() => {
-                        if (Math.abs(addonDragDeltaRef.current) > 15) return;
-                        if (!isActive) {
-                          setActiveAddonSlideIdx(idx);
-                        } else {
-                          toggleAddonSelection(addon.id);
-                        }
-                      }}
-                      style={{
-                        ...style,
-                        background: isSelected
-                          ? 'linear-gradient(145deg, #4B362A 0%, #3B2B20 100%)'
-                          : 'linear-gradient(145deg, #FFFFFF 0%, #F7F4EF 100%)',
-                        border: isSelected
-                          ? '2px solid #B89F8A'
-                          : '1px solid rgba(184, 159, 138, 0.5)',
-                        boxShadow: isActive
-                          ? '0 24px 48px -12px rgba(75, 54, 42, 0.28)'
-                          : '0 12px 28px -8px rgba(75, 54, 42, 0.14)'
-                      }}
-                      className="absolute w-[245px] sm:w-[285px] lg:w-[305px] p-3.5 sm:p-4 flex flex-col justify-between cursor-pointer"
+              return (
+                <div
+                  key={addon.id}
+                  className={`rounded-[18px] p-2.5 sm:p-3 flex items-center gap-3 transition-all duration-200 border ${
+                    isSelected
+                      ? 'bg-white border-[#7A5E4A]/70 shadow-[0_10px_24px_-10px_rgba(75,54,42,0.22)]'
+                      : 'bg-white/80 border-[#B89F8A]/35 hover:bg-white hover:border-[#7A5E4A]/45'
+                  }`}
+                >
+                  {/* Thumbnail */}
+                  <div className="relative w-14 h-14 sm:w-16 sm:h-16 rounded-xl overflow-hidden shrink-0 bg-[#E6DCC6]">
+                    <img
+                      src={addon.image}
+                      alt={addon.title}
+                      className="w-full h-full object-cover"
+                    />
+                    {isSelected && (
+                      <span className="absolute top-1 right-1 w-4 h-4 rounded-full bg-[#4B362A] text-[#F7F4EF] flex items-center justify-center shadow">
+                        <Check className="w-2.5 h-2.5 stroke-[3]" />
+                      </span>
+                    )}
+                  </div>
+
+                  {/* Title & Live Price Math */}
+                  <div className="min-w-0 flex-1">
+                    <span className="block text-[10px] font-semibold uppercase tracking-wider text-[#7A5E4A] truncate">
+                      {addon.badge}
+                    </span>
+                    <h3
+                      className="font-serif text-sm sm:text-[15px] font-semibold text-[#4B362A] truncate m-0"
+                      title={addon.title}
                     >
-                      {/* Checkmark Toggle Badge in Corner (Matches Sketch ✓ Cards) */}
-                      <div className="relative aspect-[4/3] w-full rounded-[14px] overflow-hidden mb-3 bg-[#E6DCC6]">
-                        <img
-                          src={addon.image}
-                          alt={addon.title}
-                          draggable={false}
-                          className="w-full h-full object-cover"
-                        />
-                        <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-[#4B362A]/85 text-[#F7F4EF]">
-                          {addon.badge}
-                        </span>
+                      {addon.title}
+                    </h3>
+                    <p className="text-xs font-semibold text-[#4B362A]/85 mt-0.5 mb-0">
+                      {isSelected
+                        ? `₹${addon.priceValue} × ${qty} = ₹${addon.priceValue * qty}`
+                        : `+₹${addon.priceValue}`}
+                    </p>
+                  </div>
 
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            toggleAddonSelection(addon.id);
-                          }}
-                          aria-label={`Select ${addon.title}`}
-                          className={`absolute top-2.5 right-2.5 w-8 h-8 rounded-full flex items-center justify-center transition-all border cursor-pointer ${
-                            isSelected
-                              ? 'bg-[#7A5E4A] text-[#F7F4EF] border-[#F7F4EF] scale-105 shadow-md'
-                              : 'bg-[#F7F4EF]/90 text-[#4B362A] border-[#B89F8A]'
-                          }`}
-                        >
-                          {isSelected ? (
-                            <Check className="w-4 h-4 stroke-[2.5]" />
-                          ) : (
-                            <Plus className="w-4 h-4" />
-                          )}
-                        </button>
-                      </div>
-
-                      <div className="text-left px-1">
-                        <div className="flex items-center justify-between gap-2 mb-1">
-                          <span
-                            className={`text-[10px] font-bold uppercase tracking-wider ${
-                              isSelected ? 'text-[#E6DCC6]' : 'text-[#7A5E4A]'
-                            }`}
+                  {/* Tactile Pill Stepper + Trash or Quick Add */}
+                  <div className="shrink-0 flex items-center gap-1.5">
+                    {isSelected ? (
+                      <>
+                        <div className="inline-flex items-center gap-1 rounded-full bg-[#EFE8DC] p-1 border border-[#B89F8A]/45">
+                          <button
+                            type="button"
+                            onClick={() => updateAddonQuantity(addon.id, -1)}
+                            aria-label={`Decrease ${addon.title}`}
+                            className="w-7 h-7 rounded-full bg-white text-[#4B362A] hover:bg-[#4B362A] hover:text-[#F7F4EF] flex items-center justify-center transition-colors border-0 cursor-pointer shadow-sm"
                           >
-                            {addon.category}
+                            <Minus className="w-3.5 h-3.5" />
+                          </button>
+                          <span className="w-5 text-center text-xs font-bold text-[#2B2B2B]">
+                            {qty}
                           </span>
-                          <span
-                            className={`text-xs font-bold px-2 py-0.5 rounded-full ${
-                              isSelected
-                                ? 'bg-[#7A5E4A] text-[#F7F4EF]'
-                                : 'bg-[#E6DCC6]/75 text-[#4B362A]'
-                            }`}
+                          <button
+                            type="button"
+                            onClick={() => updateAddonQuantity(addon.id, 1)}
+                            aria-label={`Increase ${addon.title}`}
+                            className="w-7 h-7 rounded-full bg-white text-[#4B362A] hover:bg-[#4B362A] hover:text-[#F7F4EF] flex items-center justify-center transition-colors border-0 cursor-pointer shadow-sm"
                           >
-                            {addon.price}
-                          </span>
+                            <Plus className="w-3.5 h-3.5" />
+                          </button>
                         </div>
 
-                        <h3
-                          className="font-serif text-base sm:text-lg font-semibold mb-1 line-clamp-1"
-                          style={{
-                            color: isSelected ? '#F7F4EF' : '#4B362A'
-                          }}
-                        >
-                          {addon.title}
-                        </h3>
-
-                        <p
-                          className="text-[11px] leading-snug line-clamp-2 mb-2.5"
-                          style={{
-                            color: isSelected ? '#E6DCC6' : '#57524E'
-                          }}
-                        >
-                          {addon.description}
-                        </p>
-
                         <button
                           type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            toggleAddonSelection(addon.id);
-                          }}
-                          className={`w-full py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer border ${
-                            isSelected
-                              ? 'bg-[#F7F4EF] text-[#4B362A] border-[#F7F4EF]'
-                              : 'bg-[#7A5E4A] text-[#F7F4EF] border-[#7A5E4A]'
-                          }`}
+                          onClick={() => removeAddon(addon.id)}
+                          aria-label={`Remove ${addon.title}`}
+                          className="w-7 h-7 rounded-full text-[#7A5E4A]/70 hover:text-[#9E3B33] hover:bg-[#9E3B33]/10 flex items-center justify-center transition-colors border-0 bg-transparent cursor-pointer"
                         >
-                          {isSelected ? '✓ Added to Your Box' : '+ Add to Box'}
+                          <Trash2 className="w-3.5 h-3.5" />
                         </button>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
+                      </>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => updateAddonQuantity(addon.id, 1)}
+                        className="px-3.5 py-1.5 rounded-full text-xs font-semibold bg-[#7A5E4A] hover:bg-[#4B362A] text-[#F7F4EF] transition-all cursor-pointer border-0 inline-flex items-center gap-1 shadow-sm"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                        <span>Add</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
 
-              {/* Desktop Arrows */}
-              <button
-                type="button"
-                onClick={prevAddonSlide}
-                aria-label="Previous add-on"
-                className="hidden sm:flex absolute left-2 lg:left-6 top-1/2 -translate-y-1/2 z-40 w-10 h-10 rounded-full bg-[#4B362A] text-[#F7F4EF] items-center justify-center hover:bg-[#7A5E4A] transition-all border-0 cursor-pointer shadow-md"
+          {/* Compact Summary Bar */}
+          <div className="mt-5 rounded-[20px] p-4 sm:p-5 bg-[#3B2B20] text-[#F7F4EF] border border-[#B89F8A]/45 shadow-lg flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div className="text-center sm:text-left">
+              <span className="text-[10px] font-bold uppercase tracking-widest text-[#E6DCC6] block mb-0.5">
+                pain relief box (₹1,299) + {totalAddonCount} extra item
+                {totalAddonCount === 1 ? '' : 's'}
+              </span>
+              <h3
+                className="font-serif text-xl sm:text-2xl font-semibold m-0"
+                style={{ color: '#F7F4EF' }}
               >
-                <ChevronLeft className="w-5 h-5" />
-              </button>
-              <button
-                type="button"
-                onClick={nextAddonSlide}
-                aria-label="Next add-on"
-                className="hidden sm:flex absolute right-2 lg:right-6 top-1/2 -translate-y-1/2 z-40 w-10 h-10 rounded-full bg-[#4B362A] text-[#F7F4EF] items-center justify-center hover:bg-[#7A5E4A] transition-all border-0 cursor-pointer shadow-md"
-              >
-                <ChevronRight className="w-5 h-5" />
-              </button>
+                Make Your Own Box · Total: ₹{totalBoxPrice.toLocaleString('en-IN')}
+              </h3>
+              <p className="text-xs text-[#E6DCC6]/85 mt-1 mb-0">
+                {selectedAddonObjects.length > 0
+                  ? `Added: ${selectedAddonObjects
+                      .map((a) => `${a.quantity}× ${a.title}`)
+                      .join(' · ')}`
+                  : 'Tap + Add on any item above to customize your box.'}
+              </p>
             </div>
 
-            {/* Dots */}
-            <div className="flex items-center justify-center gap-2 mt-2 mb-6">
-              {EXTRA_ADDON_PRODUCTS.map((addon, idx) => (
-                <button
-                  key={addon.id}
-                  type="button"
-                  aria-label={`View ${addon.title}`}
-                  onClick={() => setActiveAddonSlideIdx(idx)}
-                  className={`h-2 rounded-full transition-all duration-300 border-0 cursor-pointer ${
-                    activeAddonSlideIdx === idx
-                      ? 'w-7 bg-[#7A5E4A]'
-                      : 'w-2 bg-[#B89F8A]/50'
-                  }`}
-                />
-              ))}
-            </div>
-
-            {/* "MAKE YOUR OWN BOX" SUMMARY BAR (Matches Bottom Box in Sketch) */}
-            <div className="w-full max-w-4xl mx-auto rounded-[20px] p-5 sm:p-6 bg-[#3B2B20] text-[#F7F4EF] border border-[#B89F8A]/45 shadow-lg flex flex-col sm:flex-row items-center justify-between gap-4">
-              <div className="text-center sm:text-left">
-                <span className="text-[10px] font-bold uppercase tracking-widest text-[#E6DCC6] block mb-1">
-                  pain relief box (₹1,299) + {selectedAddonObjects.length} extra item
-                  {selectedAddonObjects.length === 1 ? '' : 's'}
-                </span>
-                <h3
-                  className="font-serif text-xl sm:text-2xl font-semibold m-0"
-                  style={{ color: '#F7F4EF' }}
-                >
-                  Make Your Own Box · Total: ₹{totalBoxPrice.toLocaleString('en-IN')}
-                </h3>
-                <p className="text-xs text-[#E6DCC6]/85 mt-1 mb-0">
-                  {selectedAddonObjects.length > 0
-                    ? `Added: ${selectedAddonObjects.map((a) => a.title).join(' · ')}`
-                    : 'Tap any product card above to add extra comfort items to your box.'}
-                </p>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => handleOrderWhatsApp(true)}
-                className="px-6 py-3 rounded-full text-xs sm:text-sm font-semibold bg-[#7A5E4A] hover:bg-[#B89F8A] text-[#F7F4EF] hover:text-[#2B2B2B] transition-all cursor-pointer border border-[#F7F4EF]/30 shrink-0 inline-flex items-center gap-2 shadow-md"
-              >
-                <span>Make Your Own Box</span>
-                <ArrowRight className="w-4 h-4" />
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => handleOrderWhatsApp(true)}
+              className="px-6 py-2.5 rounded-full text-xs sm:text-sm font-semibold bg-[#7A5E4A] hover:bg-[#B89F8A] text-[#F7F4EF] hover:text-[#2B2B2B] transition-all cursor-pointer border border-[#F7F4EF]/30 shrink-0 inline-flex items-center gap-2 shadow-md"
+            >
+              <span>Make Your Own Box</span>
+              <ArrowRight className="w-4 h-4" />
+            </button>
           </div>
         </div>
       </section>
