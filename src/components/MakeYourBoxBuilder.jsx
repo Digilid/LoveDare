@@ -684,16 +684,13 @@ export default function MakeYourBoxBuilder({ isStandalone = false }) {
                           )}
                         </div>
 
-                        {/* Title & 1-Line Description */}
+                        {/* Title */}
                         <div className="px-0.5 text-left">
-                          <div className="flex items-baseline justify-between gap-1.5 mb-1">
+                          <div className="flex items-baseline justify-between gap-1.5 mb-2.5">
                             <h3 className="font-serif text-base sm:text-lg font-semibold text-[#4B362A] line-clamp-1 m-0">
                               {product.title}
                             </h3>
                           </div>
-                          <p className="text-[11px] sm:text-xs text-[#57524E] line-clamp-1 mb-3">
-                            {product.shortDesc}
-                          </p>
                         </div>
                       </div>
 
