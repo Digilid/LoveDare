@@ -18,8 +18,10 @@ import {
 } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
+import MakeYourBoxBuilder from '../components/MakeYourBoxBuilder';
 import CollectionImageDescriptions from '../components/CollectionImageDescriptions';
 import { LOVDARE_CONFIG } from '../config/lovdareConfig';
+import { useScrollReveal } from '../hooks/useScrollReveal';
 
 /* ============================================================================
    MOCK DATA CONSTANTS (Easily Swappable)
@@ -272,6 +274,8 @@ const FAQ_ITEMS = [
 const BOX_COUNT = SUB_CATEGORY_BOXES.length;
 
 export default function HappyPeriodBoxPage() {
+  useScrollReveal();
+
   // 1. 3D Coverflow Carousel State (Merged Hero + 5 Curated Editions)
   const [activeSubIndex, setActiveSubIndex] = useState(0);
   const [viewportWidth, setViewportWidth] = useState(
@@ -689,6 +693,11 @@ export default function HappyPeriodBoxPage() {
           </div>
         </div>
       </section>
+
+      {/* =====================================================================
+          MAKE YOUR OWN BOX INTERACTIVE BUILDER
+         ===================================================================== */}
+      <MakeYourBoxBuilder isStandalone={false} />
 
       {/* =====================================================================
           2. COMPACT "MAKE YOUR BOX" GLASSMORPHIC PROMOTIONAL CTA STRIP
