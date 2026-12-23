@@ -601,13 +601,7 @@ export default function MakeYourBoxBuilder({ isStandalone = false }) {
           {!isStandalone && (
             <div className="text-center mb-10 sm:mb-12">
               <span className="tag-badge orange fade-up-element">BUILD YOUR OWN BOX</span>
-              <h2 className="section-title fade-up-element">Make Your Own Box</h2>
-              <p
-                className="section-subtitle fade-up-element mb-0"
-                style={{ maxWidth: '680px' }}
-              >
-                Handpick her favorite comfort essentials, treats, and pain-relief rituals into one personalized Lovdare keepsake gift box.
-              </p>
+              <h2 className="section-title fade-up-element mb-0">Make Your Own Box</h2>
             </div>
           )}
 
