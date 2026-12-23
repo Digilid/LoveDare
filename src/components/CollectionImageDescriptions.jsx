@@ -57,61 +57,45 @@ const DEFAULT_COLLECTION_ROWS = [
 
 export default function CollectionImageDescriptions({ rows = DEFAULT_COLLECTION_ROWS, sectionId = 'collectionExpandedSection' }) {
   return (
-    <div className="collection-expanded-section" id={sectionId}>
-      <div className="expanded-rows-wrapper" id="expandedRowsWrapper">
+    <div id={sectionId}>
+      <div className="space-y-4 sm:space-y-8 md:space-y-10" id="expandedRowsWrapper">
         {rows.map((row) => (
           <div
             key={row.id}
-            className="expanded-row row align-items-center g-4 g-lg-5"
             id={row.id}
+            className="bg-[#E6DCC6]/45 rounded-2xl p-3.5 sm:p-7 border border-[#B89F8A]/35 shadow-sm hover:shadow-md transition-shadow"
           >
-            {row.reverse ? (
-              <>
-                <div className="col-7 col-lg-6 expanded-col-text">
-                  <div className="expanded-text-card">
-                    <span className={row.badgeClass}>{row.badgeText}</span>
-                    <h4 className="expanded-row-heading">{row.heading}</h4>
-                    <p className="expanded-row-desc mb-0">
-                      <span className="desc-desktop">{row.descDesktop}</span>
-                      <span className="desc-mobile">{row.descMobile}</span>
-                    </p>
-                  </div>
+            <div className="flex flex-row items-center gap-3.5 sm:gap-8">
+              {/* Circular Product Image Badge */}
+              <div className={`shrink-0 ${row.reverse ? 'order-2' : 'order-1'}`}>
+                <div className="w-20 h-20 sm:w-36 sm:h-36 rounded-full overflow-hidden border-2 sm:border-4 border-[#F7F4EF] shadow-md bg-white">
+                  <img
+                    src={row.img}
+                    alt={row.alt}
+                    className="w-full h-full object-cover"
+                    loading="lazy"
+                  />
                 </div>
-                <div className="col-5 col-lg-6 expanded-col-img">
-                  <div className="expanded-img-card">
-                    <img
-                      src={row.img}
-                      alt={row.alt}
-                      className="img-fluid"
-                      loading="lazy"
-                    />
-                  </div>
-                </div>
-              </>
-            ) : (
-              <>
-                <div className="col-5 col-lg-6 expanded-col-img">
-                  <div className="expanded-img-card">
-                    <img
-                      src={row.img}
-                      alt={row.alt}
-                      className="img-fluid"
-                      loading="lazy"
-                    />
-                  </div>
-                </div>
-                <div className="col-7 col-lg-6 expanded-col-text">
-                  <div className="expanded-text-card">
-                    <span className={row.badgeClass}>{row.badgeText}</span>
-                    <h4 className="expanded-row-heading">{row.heading}</h4>
-                    <p className="expanded-row-desc mb-0">
-                      <span className="desc-desktop">{row.descDesktop}</span>
-                      <span className="desc-mobile">{row.descMobile}</span>
-                    </p>
-                  </div>
-                </div>
-              </>
-            )}
+              </div>
+
+              {/* Collection Badge, Title & Description */}
+              <div
+                className={`flex-1 min-w-0 text-left ${
+                  row.reverse ? 'order-1' : 'order-2'
+                }`}
+              >
+                <span className="inline-block text-[9px] sm:text-[11px] font-semibold uppercase tracking-widest text-[#7A5E4A] mb-1">
+                  {row.badgeText}
+                </span>
+                <h3 className="font-serif text-sm sm:text-2xl font-semibold text-[#4B362A] mb-1 sm:mb-2.5 leading-snug">
+                  {row.heading}
+                </h3>
+                <p className="text-[11px] sm:text-sm text-[#57524E] leading-snug sm:leading-relaxed mb-0">
+                  <span className="hidden sm:inline">{row.descDesktop}</span>
+                  <span className="sm:hidden">{row.descMobile}</span>
+                </p>
+              </div>
+            </div>
           </div>
         ))}
       </div>
